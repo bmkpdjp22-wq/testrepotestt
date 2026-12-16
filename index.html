@@ -969,31 +969,46 @@
 
   <div id="modalKendaraan" class="modal-backdrop" onclick="if(event.target.id==='modalKendaraan') tutupFormKendaraan()">
     <div class="modal-isi">
-      <h3 style="margin-top:0;" id="kdrJudul">Tambah Kendaraan</h3>
+      <h3 style="margin-top:0;" id="kdrJudul">Tambah Unit Kendaraan</h3>
       <div class="fm-grid">
         <label>ID Unit
           <input id="kdrIdUnit" type="text" placeholder="Otomatis jika dikosongkan" />
         </label>
+        <label>Jenis Kendaraan
+          <select id="kdrJenis" class="kdr-select"><option value="Mobil">Mobil</option><option value="Motor">Motor</option></select>
+        </label>
+        <label>Merk / Tipe
+          <input id="kdrMerkTipe" type="text" placeholder="contoh: Kia Carens II" />
+        </label>
         <label>No. Polisi *
           <input id="kdrNoPolisi" type="text" placeholder="contoh: B 1234 XYZ" />
         </label>
-        <label>Merk / Tipe
-          <input id="kdrMerkTipe" type="text" placeholder="contoh: Toyota Innova" />
-        </label>
-        <label>Jenis
-          <select id="kdrJenis" class="kdr-select"><option value="Mobil">Mobil</option><option value="Motor">Motor</option></select>
-        </label>
-        <label>Direktorat / Bagian
-          <input id="kdrPengguna" type="text" placeholder="Pengguna unit" />
+        <label>Direktorat / Bagian Pengguna
+          <input id="kdrPengguna" type="text" placeholder="Bagian Umum / Dit. ..." />
         </label>
         <label>Nama Sopir / PIC
-          <input id="kdrSopir" type="text" placeholder="Nama sopir atau PIC" />
+          <input id="kdrSopir" type="text" placeholder="Nama Sopir atau PIC" />
+        </label>
+        <label>Tgl Servis Terakhir
+          <input id="kdrTglServis" type="date" />
+        </label>
+        <label>Tgl Oli Terakhir
+          <input id="kdrTglOli" type="date" />
+        </label>
+        <label>Tgl Ban Terakhir
+          <input id="kdrTglBan" type="date" />
+        </label>
+        <label>Status Request Pegawai
+          <select id="kdrRequest" class="kdr-select"><option value="Normal">Normal</option><option value="Urgent Request">Urgent Request</option></select>
+        </label>
+        <label class="kdr-full">Keterangan / Keluhan Request Pegawai
+          <textarea id="kdrKeterangan" rows="2"></textarea>
         </label>
       </div>
       <div class="fm-status" id="kdrStatus"></div>
-      <div class="modal-actions">
-        <button class="btn-dark" id="kdrBtnSimpan" onclick="simpanKendaraan()">Simpan</button>
+      <div class="modal-actions" style="justify-content:flex-end;">
         <button class="btn-sec" onclick="tutupFormKendaraan()">Batal</button>
+        <button class="btn-dark" id="kdrBtnSimpan" onclick="simpanKendaraan()">Simpan Unit</button>
       </div>
     </div>
   </div>

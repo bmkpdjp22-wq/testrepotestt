@@ -1,4 +1,4 @@
-const KATA_SANDI_LOGIN = "KapalApi";
+    const KATA_SANDI_LOGIN = "KapalApi";
     const BATAS_MENIT_TIDAK_AKTIF = 5;
 
     const BATAS_MS = BATAS_MENIT_TIDAK_AKTIF * 60 * 1000;
@@ -129,6 +129,11 @@ const KATA_SANDI_LOGIN = "KapalApi";
         if (grupKdrFull) grupKdrFull.style.display = "";
         var btnTambahKdr = document.getElementById("btnTambahKendaraan");
         if (btnTambahKdr) btnTambahKdr.style.display = "";
+        /* Tab Harian / Tahunan / Riwayat hanya untuk akses penuh */
+        ["kdrTabs", "kdrFilterHarian"].forEach(function(id) {
+          var el = document.getElementById(id);
+          if (el) el.style.display = "";
+        });
         return;
       }
 
@@ -3331,7 +3336,7 @@ const KATA_SANDI_LOGIN = "KapalApi";
 
     /* ===== HALAMAN KENDARAAN DINAS (khusus Driver) ===== */
     var APPS_SCRIPT_URL_KENDARAAN = "https://script.google.com/macros/s/AKfycbwwjudjO2ItwOnvc5WsG7Ht4N_ZmTD6hH0Y7quF3QWOlB9XtVAVQeUK_aWSzn_ITAn3HA/exec";
-    var STATE_KENDARAAN = { units: [] };
+    var STATE_KENDARAAN = { units: [], logs: [], tahunan: [] };
 
     function drvBadgeKelas(level) {
       if (level === "danger") return "drv-st-danger";
@@ -3343,7 +3348,7 @@ const KATA_SANDI_LOGIN = "KapalApi";
     async function muatDataKendaraan() {
       var tbody = document.getElementById("tabelKendaraanBody");
       try {
-        var tahun = new Date().getFullYear();
+        var tahun = kdrTahunDipilih();
         var url = APPS_SCRIPT_URL_KENDARAAN + "?year=" + encodeURIComponent(tahun) + "&_t=" + Date.now();
         var res = await fetch(url);
         var data = await res.json();
@@ -3352,6 +3357,11 @@ const KATA_SANDI_LOGIN = "KapalApi";
           return;
         }
         STATE_KENDARAAN.units = data.units || [];
+        STATE_KENDARAAN.logs = data.logs || [];
+        STATE_KENDARAAN.tahunan = data.annual_monitor || [];
+        kdrIsiFilterDirektorat();
+        renderTahunanKendaraan();
+        renderRiwayatKendaraan();
         var info = document.getElementById("infoKendaraan");
         if (info) info.textContent = STATE_KENDARAAN.units.length + " unit kendaraan";
         renderTabelKendaraan();
@@ -3366,7 +3376,22 @@ const KATA_SANDI_LOGIN = "KapalApi";
       var q = (document.getElementById("cariKendaraan") || {}).value || "";
       q = q.toLowerCase().trim();
 
+      var fJenis = (document.getElementById("kdrFilterJenis") || {}).value || "";
+      var fDir = (document.getElementById("kdrFilterDir") || {}).value || "";
+      var fStatus = (document.getElementById("kdrFilterStatus") || {}).value || "";
+
       var rows = STATE_KENDARAAN.units.filter(function(u) {
+        if (fJenis && u.jenis !== fJenis) return false;
+        if (fDir && u.pengguna_unit !== fDir) return false;
+        if (fStatus) {
+          var urgent = String(u.request_pegawai || "").toLowerCase() === "urgent request";
+          var perlu = urgent || [u.status_servis, u.status_oli, u.status_ban].some(function(s) {
+            return s && (s.level === "danger" || s.level === "warning");
+          });
+          if (fStatus === "ACTION" && !perlu) return false;
+          if (fStatus === "REQUEST" && !urgent) return false;
+          if (fStatus === "SAFE" && perlu) return false;
+        }
         if (!q) return true;
         var hay = [u.id_unit, u.no_polisi, u.merk_tipe, u.nama_sopir_pic, u.pengguna_unit].join(" ").toLowerCase();
         return hay.indexOf(q) !== -1;
@@ -3419,6 +3444,7 @@ const KATA_SANDI_LOGIN = "KapalApi";
       if (!bolehUbahKendaraan()) return '<span style="color:var(--muted); font-size:11px;">Khusus Admin</span>';
       var id = escapeHtml(u.id_unit || "");
       return '<div class="kdr-aksi">' +
+        '<button type="button" class="kdr-btn catat" onclick="bukaFormRawat(\'' + id + '\')">Catat</button>' +
         '<button type="button" class="kdr-btn" onclick="bukaFormKendaraan(\'' + id + '\')">Edit</button>' +
         '<button type="button" class="kdr-btn hapus" onclick="hapusKendaraan(\'' + id + '\')">Hapus</button>' +
       '</div>';
@@ -3540,6 +3566,162 @@ const KATA_SANDI_LOGIN = "KapalApi";
         await muatDataKendaraan();
       } catch (e) {
         alert(e.message);
+      }
+    }
+
+    /* ===== KENDARAAN DINAS: tab Tahunan, Riwayat, dan Catat Perawatan (akses penuh) ===== */
+    function kdrTahunDipilih() {
+      var sel = document.getElementById("kdrTahun");
+      var sekarang = new Date().getFullYear();
+      if (!sel) return sekarang;
+      if (!sel.options.length) {
+        [sekarang - 1, sekarang, sekarang + 1].forEach(function(t) {
+          sel.add(new Option(t, t, t === sekarang, t === sekarang));
+        });
+      }
+      return sel.value;
+    }
+
+    function pilihTabKendaraan(tab) {
+      if (!bolehUbahKendaraan()) tab = "harian";
+      var panel = { harian: "kdrPanelHarian", tahunan: "kdrPanelTahunan", riwayat: "kdrPanelRiwayat" };
+      Object.keys(panel).forEach(function(k) {
+        document.getElementById(panel[k]).style.display = k === tab ? "" : "none";
+      });
+      document.querySelectorAll(".kdr-tab").forEach(function(b) {
+        b.classList.toggle("aktif", b.getAttribute("data-kdrtab") === tab);
+      });
+    }
+
+    function kdrIsiFilterDirektorat() {
+      var sel = document.getElementById("kdrFilterDir");
+      if (!sel) return;
+      var lama = sel.value;
+      var daftar = [];
+      STATE_KENDARAAN.units.forEach(function(u) {
+        if (u.pengguna_unit && daftar.indexOf(u.pengguna_unit) === -1) daftar.push(u.pengguna_unit);
+      });
+      sel.length = 1;
+      daftar.sort().forEach(function(d) { sel.add(new Option(d, d)); });
+      sel.value = daftar.indexOf(lama) !== -1 ? lama : "";
+    }
+
+    function renderTahunanKendaraan() {
+      var tbody = document.getElementById("kdrTahunanBody");
+      if (!tbody) return;
+      var jenis = document.getElementById("kdrJenisTahunan").value;
+      var rows = STATE_KENDARAAN.tahunan.filter(function(r) { return !jenis || r.jenis === jenis; });
+      if (!rows.length) {
+        tbody.innerHTML = '<tr><td colspan="19" class="kdr-kosong">Belum ada data matriks tahunan.</td></tr>';
+        return;
+      }
+      var kelas = { DONE: "done", PLANNED: "plan", DUE_NOW: "due", OVERDUE: "over", URGENT: "over" };
+      tbody.innerHTML = rows.map(function(r, i) {
+        var bulan = (r.months || []).map(function(m) {
+          var teks = (m.label && m.label !== "-") ? escapeHtml(m.label) : "—";
+          return '<td><span class="kdr-m ' + (kelas[m.status] || "none") + '" title="' + teks + '">' + teks + '</span></td>';
+        }).join("");
+        return '<tr><td class="drv-col-no">' + (i + 1) + '</td>' +
+          '<td><span class="drv-plat-badge">' + escapeHtml(r.no_polisi) + '</span></td>' +
+          '<td>' + escapeHtml(r.jenis) + '</td>' +
+          '<td>' + escapeHtml(r.pengguna_unit || "-") + '</td>' + bulan +
+          '<td><b>' + (Number(r.total_servis) || 0) + '</b></td>' +
+          '<td><b>' + (Number(r.total_oli) || 0) + '</b></td>' +
+          '<td><b>' + (Number(r.total_ban) || 0) + '</b></td></tr>';
+      }).join("");
+    }
+
+    function renderRiwayatKendaraan() {
+      var tbody = document.getElementById("kdrRiwayatBody");
+      if (!tbody) return;
+      var q = document.getElementById("kdrCariRiwayat").value.toLowerCase().trim();
+      var rows = STATE_KENDARAAN.logs.filter(function(l) {
+        return !q || [l.no_polisi, l.direktorat_pengguna, l.jenis_tindakan, l.bengkel_vendor, l.keterangan].join(" ").toLowerCase().indexOf(q) !== -1;
+      });
+      if (!rows.length) {
+        tbody.innerHTML = '<tr><td colspan="10" class="kdr-kosong">Belum ada riwayat perawatan.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = rows.map(function(l, i) {
+        return '<tr><td class="drv-col-no">' + (i + 1) + '</td>' +
+          '<td style="white-space:nowrap;">' + escapeHtml(l.timestamp) + '</td>' +
+          '<td style="white-space:nowrap;"><span class="drv-plat-badge">' + escapeHtml(l.no_polisi) + '</span></td>' +
+          '<td>' + escapeHtml(l.direktorat_pengguna || "-") + '</td>' +
+          '<td><strong>' + escapeHtml(l.jenis_tindakan) + '</strong></td>' +
+          '<td>' + escapeHtml(l.sumber_pengajuan || "-") + '</td>' +
+          '<td>' + escapeHtml(l.km_saat_ini || "-") + '</td>' +
+          '<td>' + escapeHtml(l.bengkel_vendor || "-") + '</td>' +
+          '<td style="white-space:nowrap;">Rp ' + (Number(l.biaya) || 0).toLocaleString("id-ID") + '</td>' +
+          '<td>' + escapeHtml(l.keterangan || "-") + '</td></tr>';
+      }).join("");
+    }
+
+    var rwtUnitAktif = null;
+
+    function rwtStatus(msg, jenis) {
+      var el = document.getElementById("rwtStatus");
+      el.textContent = msg || "";
+      el.className = "fm-status" + (jenis ? " " + jenis : "");
+    }
+
+    function bukaFormRawat(idUnit) {
+      if (!bolehUbahKendaraan()) return;
+      var u = STATE_KENDARAAN.units.filter(function(x) { return String(x.id_unit) === String(idUnit); })[0];
+      if (!u) return;
+      rwtUnitAktif = u;
+      var d = new Date();
+      document.getElementById("rwtUnit").value = u.no_polisi + " — " + u.jenis + " (" + (u.pengguna_unit || "-") + ")";
+      document.getElementById("rwtJenis").selectedIndex = 0;
+      document.getElementById("rwtSumber").selectedIndex = 0;
+      document.getElementById("rwtTanggal").value = d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2);
+      document.getElementById("rwtKm").value = "";
+      document.getElementById("rwtBengkel").value = "";
+      document.getElementById("rwtBiaya").value = "0";
+      document.getElementById("rwtKet").value = "";
+      document.getElementById("rwtReset").checked = true;
+      document.getElementById("rwtBtnSimpan").disabled = false;
+      rwtStatus("", "");
+      document.getElementById("modalRawat").classList.add("aktif");
+    }
+
+    function tutupFormRawat() {
+      document.getElementById("modalRawat").classList.remove("aktif");
+      rwtUnitAktif = null;
+    }
+
+    async function simpanRawat() {
+      var u = rwtUnitAktif;
+      if (!u || !bolehUbahKendaraan()) return;
+      var nilai = function(id) { return document.getElementById(id).value.trim(); };
+      if (!nilai("rwtTanggal")) { rwtStatus("Tanggal pelaksanaan wajib diisi.", "err"); return; }
+      var btn = document.getElementById("rwtBtnSimpan");
+      btn.disabled = true;
+      rwtStatus("Menyimpan...", "");
+      try {
+        await kirimAksiKendaraan({
+          action: "record_maintenance",
+          email: "admin@kantor.go.id",
+          password: "1111",
+          data: {
+            rowIndex: Number(u.rowIndex),
+            id_unit: u.id_unit,
+            no_polisi: u.no_polisi,
+            direktorat_pengguna: u.pengguna_unit,
+            jenis_tindakan: nilai("rwtJenis"),
+            sumber_pengajuan: nilai("rwtSumber"),
+            tanggal_pelaksanaan: nilai("rwtTanggal"),
+            km_saat_ini: nilai("rwtKm"),
+            bengkel_vendor: nilai("rwtBengkel"),
+            biaya: Number(nilai("rwtBiaya")) || 0,
+            keterangan: nilai("rwtKet"),
+            reset_request: document.getElementById("rwtReset").checked
+          }
+        });
+        tutupFormRawat();
+        await muatDataKendaraan();
+      } catch (e) {
+        rwtStatus(e.message, "err");
+        btn.disabled = false;
       }
     }
 

@@ -899,6 +899,26 @@
           </div>
         </div>
 
+        <div class="kdr-tabs" id="kdrTabs" style="display:none;">
+          <button type="button" class="kdr-tab aktif" data-kdrtab="harian" onclick="pilihTabKendaraan('harian')">Harian</button>
+          <button type="button" class="kdr-tab" data-kdrtab="tahunan" onclick="pilihTabKendaraan('tahunan')">Tahunan</button>
+          <button type="button" class="kdr-tab" data-kdrtab="riwayat" onclick="pilihTabKendaraan('riwayat')">Riwayat</button>
+        </div>
+
+        <div class="kdr-panel" id="kdrPanelHarian">
+        <div class="kdr-filter" id="kdrFilterHarian" style="display:none;">
+          <select id="kdrFilterJenis" onchange="renderTabelKendaraan()">
+            <option value="">Semua Jenis</option><option value="Mobil">Mobil</option><option value="Motor">Motor</option>
+          </select>
+          <select id="kdrFilterDir" onchange="renderTabelKendaraan()"><option value="">Semua Direktorat / Bagian</option></select>
+          <select id="kdrFilterStatus" onchange="renderTabelKendaraan()">
+            <option value="">Semua Status</option>
+            <option value="ACTION">Perlu Tindakan</option>
+            <option value="REQUEST">Request Pegawai</option>
+            <option value="SAFE">Aman</option>
+          </select>
+        </div>
+
         <div class="table-top">
           <div class="table-actions"></div>
           <span class="divisi-count-inline" id="infoKendaraan"></span>
@@ -922,6 +942,59 @@
                 <tr><td colspan="7" style="text-align:center; padding:18px; color:var(--muted);">Memuat data kendaraan...</td></tr>
               </tbody>
             </table>
+          </div>
+        </div>
+
+        </div>
+
+        <div class="kdr-panel" id="kdrPanelTahunan" style="display:none;">
+          <div class="kdr-filter">
+            <label for="kdrTahun">Tahun:</label>
+            <select id="kdrTahun" onchange="muatDataKendaraan()"></select>
+            <select id="kdrJenisTahunan" onchange="renderTahunanKendaraan()">
+              <option value="">Semua Jenis</option><option value="Mobil">Mobil</option><option value="Motor">Motor</option>
+            </select>
+          </div>
+          <div class="box drv-box">
+            <div class="kdr-legend">
+              <span><i class="kdr-m done"></i>Terlaksana</span>
+              <span><i class="kdr-m plan"></i>Rencana</span>
+              <span><i class="kdr-m due"></i>Jatuh tempo bulan ini</span>
+              <span><i class="kdr-m over"></i>Terlambat / Request</span>
+              <span>S = Servis, O = Oli, B = Ban</span>
+            </div>
+            <div class="drv-table-wrap">
+              <table class="drv-tabel kdr-tahunan">
+                <thead>
+                  <tr>
+                    <th class="drv-col-no">No</th><th>No. Polisi</th><th>Jenis</th><th>Direktorat</th>
+                    <th>Jan</th><th>Feb</th><th>Mar</th><th>Apr</th><th>Mei</th><th>Jun</th>
+                    <th>Jul</th><th>Agu</th><th>Sep</th><th>Okt</th><th>Nov</th><th>Des</th>
+                    <th>S</th><th>O</th><th>B</th>
+                  </tr>
+                </thead>
+                <tbody id="kdrTahunanBody"><tr><td colspan="19" class="kdr-kosong">Memuat matriks tahunan...</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="kdr-panel" id="kdrPanelRiwayat" style="display:none;">
+          <div class="kdr-filter">
+            <input id="kdrCariRiwayat" type="text" placeholder="Cari No. Polisi / Bengkel / Keterangan..." oninput="renderRiwayatKendaraan()" />
+          </div>
+          <div class="box drv-box">
+            <div class="drv-table-wrap">
+              <table class="drv-tabel">
+                <thead>
+                  <tr>
+                    <th class="drv-col-no">No</th><th>Tanggal</th><th>No. Polisi</th><th>Direktorat</th><th>Tindakan</th>
+                    <th>Sumber</th><th>KM</th><th>Bengkel / Vendor</th><th>Biaya</th><th>Keterangan</th>
+                  </tr>
+                </thead>
+                <tbody id="kdrRiwayatBody"><tr><td colspan="10" class="kdr-kosong">Memuat riwayat...</td></tr></tbody>
+              </table>
+            </div>
           </div>
         </div>
 
@@ -1009,6 +1082,48 @@
       <div class="modal-actions" style="justify-content:flex-end;">
         <button class="btn-sec" onclick="tutupFormKendaraan()">Batal</button>
         <button class="btn-dark" id="kdrBtnSimpan" onclick="simpanKendaraan()">Simpan Unit</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modalRawat" class="modal-backdrop" onclick="if(event.target.id==='modalRawat') tutupFormRawat()">
+    <div class="modal-isi">
+      <h3 style="margin-top:0;">Catat Perawatan Kendaraan</h3>
+      <div class="fm-grid">
+        <label class="kdr-full">Unit Terpilih
+          <input id="rwtUnit" type="text" readonly />
+        </label>
+        <label>Jenis Tindakan
+          <select id="rwtJenis" class="kdr-select">
+            <option>Servis Berkala &amp; Ganti Oli</option><option>Servis Berkala</option><option>Ganti Oli</option><option>Ganti Ban</option><option>Perbaikan Lain</option>
+          </select>
+        </label>
+        <label>Sumber Pengajuan
+          <select id="rwtSumber" class="kdr-select">
+            <option>Jadwal Rutin 3 Bulan</option><option>Permintaan Pegawai</option><option>Jadwal Ban</option>
+          </select>
+        </label>
+        <label>Tanggal Pelaksanaan *
+          <input id="rwtTanggal" type="date" />
+        </label>
+        <label>KM Saat Ini
+          <input id="rwtKm" type="text" placeholder="Misal: 45.200" />
+        </label>
+        <label>Bengkel / Vendor
+          <input id="rwtBengkel" type="text" />
+        </label>
+        <label>Biaya (Rp)
+          <input id="rwtBiaya" type="number" min="0" />
+        </label>
+        <label class="kdr-full">Keterangan Pekerjaan
+          <textarea id="rwtKet" rows="2"></textarea>
+        </label>
+        <label class="kdr-full kdr-cek"><input id="rwtReset" type="checkbox" /> Reset status Urgent Request menjadi Normal</label>
+      </div>
+      <div class="fm-status" id="rwtStatus"></div>
+      <div class="modal-actions" style="justify-content:flex-end;">
+        <button class="btn-sec" onclick="tutupFormRawat()">Batal</button>
+        <button class="btn-dark" id="rwtBtnSimpan" onclick="simpanRawat()">Simpan &amp; Reset Jadwal</button>
       </div>
     </div>
   </div>

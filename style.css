@@ -1,4 +1,4 @@
-    :root {
+:root {
       --bg: #f4f6fb;
       --card: #ffffff;
       --text: #0f172a;
@@ -895,3 +895,7 @@
     .kdr-btn.hapus { background:#fee2e2; color:#991b1b; border-color:#fca5a5; }
     .kdr-btn.hapus:hover { background:#fecaca; }
     .fm-grid select.kdr-select { height:30px; width:100%; padding:4px 10px; border:1px solid var(--border); border-radius:8px; background:var(--card); color:var(--text); font-size:13px; font-weight:400; }
+
+    .fm-grid .kdr-full { grid-column: 1 / -1; }
+    .fm-grid textarea { width:100%; padding:8px 10px; border:1px solid var(--border); border-radius:8px; background:var(--card); color:var(--text); font-size:13px; font-weight:400; font-family:inherit; resize:vertical; box-sizing:border-box; }
+    .fm-grid input[type="date"] { font-family:inherit; }

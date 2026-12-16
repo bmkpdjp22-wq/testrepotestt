@@ -1,4 +1,4 @@
-    const KATA_SANDI_LOGIN = "KapalApi";
+const KATA_SANDI_LOGIN = "KapalApi";
     const BATAS_MENIT_TIDAK_AKTIF = 5;
 
     const BATAS_MS = BATAS_MENIT_TIDAK_AKTIF * 60 * 1000;
@@ -3433,6 +3433,17 @@
       el.className = "fm-status" + (jenis ? " " + jenis : "");
     }
 
+    /* Ubah berbagai format tanggal (yyyy-mm-dd, dd/mm/yyyy, dd-mm-yyyy, ISO) menjadi yyyy-mm-dd untuk input date */
+    function kdrTglKeInput(v) {
+      v = String(v || "").trim();
+      if (!v || v === "-") return "";
+      var m = v.match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (m) return m[1] + "-" + m[2] + "-" + m[3];
+      m = v.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
+      if (m) return m[3] + "-" + ("0" + m[2]).slice(-2) + "-" + ("0" + m[1]).slice(-2);
+      return "";
+    }
+
     function bukaFormKendaraan(idUnit) {
       if (!bolehUbahKendaraan()) return;
       kdrIdEdit = idUnit || null;
@@ -3440,7 +3451,7 @@
       if (idUnit) {
         u = STATE_KENDARAAN.units.filter(function(x) { return String(x.id_unit) === String(idUnit); })[0] || null;
       }
-      document.getElementById("kdrJudul").textContent = u ? "Edit Kendaraan" : "Tambah Kendaraan";
+      document.getElementById("kdrJudul").textContent = u ? ("Edit Unit Kendaraan (" + (u.no_polisi || "") + ")") : "Tambah Unit Kendaraan";
       var f = document.getElementById("kdrIdUnit");
       f.value = u ? (u.id_unit || "") : "";
       f.readOnly = !!u;
@@ -3449,6 +3460,11 @@
       document.getElementById("kdrJenis").value = (u && String(u.jenis).toLowerCase() === "motor") ? "Motor" : "Mobil";
       document.getElementById("kdrPengguna").value = u ? (u.pengguna_unit || "") : "";
       document.getElementById("kdrSopir").value = u ? (u.nama_sopir_pic || "") : "";
+      document.getElementById("kdrTglServis").value = u ? kdrTglKeInput(u.tgl_servis_terakhir || u.servis_terakhir || u.tgl_servis) : "";
+      document.getElementById("kdrTglOli").value = u ? kdrTglKeInput(u.tgl_oli_terakhir || u.oli_terakhir || u.tgl_oli) : "";
+      document.getElementById("kdrTglBan").value = u ? kdrTglKeInput(u.tgl_ban_terakhir || u.ban_terakhir || u.tgl_ban) : "";
+      document.getElementById("kdrRequest").value = (u && String(u.request_pegawai).toLowerCase() === "urgent request") ? "Urgent Request" : "Normal";
+      document.getElementById("kdrKeterangan").value = u ? (u.keterangan_request || "") : "";
       kdrStatus("", "");
       document.getElementById("kdrBtnSimpan").disabled = false;
       document.getElementById("modalKendaraan").classList.add("aktif");
@@ -3486,7 +3502,12 @@
         merk_tipe: document.getElementById("kdrMerkTipe").value.trim(),
         jenis: document.getElementById("kdrJenis").value,
         pengguna_unit: document.getElementById("kdrPengguna").value.trim(),
-        nama_sopir_pic: document.getElementById("kdrSopir").value.trim()
+        nama_sopir_pic: document.getElementById("kdrSopir").value.trim(),
+        tgl_servis_terakhir: document.getElementById("kdrTglServis").value,
+        tgl_oli_terakhir: document.getElementById("kdrTglOli").value,
+        tgl_ban_terakhir: document.getElementById("kdrTglBan").value,
+        request_pegawai: document.getElementById("kdrRequest").value,
+        keterangan_request: document.getElementById("kdrKeterangan").value.trim()
       };
       if (!data.no_polisi) { kdrStatus("No. Polisi wajib diisi.", "err"); return; }
 

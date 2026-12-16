@@ -130,7 +130,7 @@
         var btnTambahKdr = document.getElementById("btnTambahKendaraan");
         if (btnTambahKdr) btnTambahKdr.style.display = "";
         /* Tab Harian / Tahunan / Riwayat hanya untuk akses penuh */
-        ["kdrTabs", "kdrFilterHarian"].forEach(function(id) {
+        ["kdrTabs", "kdrFilterHarian", "kdrKpi"].forEach(function(id) {
           var el = document.getElementById(id);
           if (el) el.style.display = "";
         });
@@ -3359,6 +3359,10 @@
         STATE_KENDARAAN.units = data.units || [];
         STATE_KENDARAAN.logs = data.logs || [];
         STATE_KENDARAAN.tahunan = data.annual_monitor || [];
+        var ringkas = data.summary || {};
+        [["kdrKpiTotal", "total_armada"], ["kdrKpiMobil", "total_mobil"], ["kdrKpiMotor", "total_motor"], ["kdrKpiAlert", "perlu_tindakan"]].forEach(function(p) {
+          document.getElementById(p[0]).textContent = ringkas[p[1]] || 0;
+        });
         kdrIsiFilterDirektorat();
         renderTahunanKendaraan();
         renderRiwayatKendaraan();
@@ -3587,6 +3591,9 @@
       var panel = { harian: "kdrPanelHarian", tahunan: "kdrPanelTahunan", riwayat: "kdrPanelRiwayat" };
       Object.keys(panel).forEach(function(k) {
         document.getElementById(panel[k]).style.display = k === tab ? "" : "none";
+      });
+      document.querySelectorAll("[data-kdrfilter]").forEach(function(el) {
+        el.style.display = el.getAttribute("data-kdrfilter") === tab ? "" : "none";
       });
       document.querySelectorAll(".kdr-tab").forEach(function(b) {
         b.classList.toggle("aktif", b.getAttribute("data-kdrtab") === tab);

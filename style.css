@@ -899,27 +899,3 @@
     .fm-grid .kdr-full { grid-column: 1 / -1; }
     .fm-grid textarea { width:100%; padding:8px 10px; border:1px solid var(--border); border-radius:8px; background:var(--card); color:var(--text); font-size:13px; font-weight:400; font-family:inherit; resize:vertical; box-sizing:border-box; }
     .fm-grid input[type="date"] { font-family:inherit; }
-
-    /* Kendaraan Dinas: tab, filter, matriks tahunan */
-    .drv-box { color:#0f172a; }
-    .kdr-panel { display:flex; flex-direction:column; gap:10px; min-width:0; }
-    .kdr-tabs, .kdr-filter { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
-    .kdr-tab { min-width:120px; padding:9px 20px; border:1.5px solid #94a3b8; border-radius:9px; background:#fff; color:#0b2545; font-weight:800; font-size:13px; cursor:pointer; }
-    .kdr-tab.aktif { background:#0b2545; border-color:#eab308; color:#fff; }
-    .kdr-filter select, .kdr-filter input { padding:7px 10px; border:1px solid var(--border); border-radius:8px; background:var(--card); color:var(--text); font-size:12.5px; }
-    .kdr-filter input { min-width:260px; }
-    .kdr-btn.catat { background:#fde68a; border-color:#f59e0b; }
-    .kdr-kosong { text-align:center; padding:18px !important; color:#64748b; }
-    .kdr-legend { display:flex; flex-wrap:wrap; gap:14px; padding:9px 12px; border-bottom:1px solid #e2e8f0; font-size:11px; font-weight:700; }
-    .kdr-legend i.kdr-m { display:inline-block; width:11px; min-height:11px; margin-right:5px; padding:0; vertical-align:-1px; }
-    .drv-tabel.kdr-tahunan { min-width:1020px; font-size:11px; }
-    .drv-tabel.kdr-tahunan th, .drv-tabel.kdr-tahunan td { padding:6px 3px; }
-    .kdr-m { display:block; min-height:22px; padding:4px 2px; border-radius:6px; text-align:center; font-size:9px; font-weight:800; white-space:nowrap; }
-    .kdr-m.done { background:#bbf7d0; color:#14532d; }
-    .kdr-m.plan { background:#bae6fd; color:#0c4a6e; }
-    .kdr-m.due { background:#fde68a; color:#78350f; }
-    .kdr-m.over { background:#fecaca; color:#7f1d1d; }
-    .kdr-m.none { background:#f8fafc; color:#cbd5e1; }
-    .fm-grid .kdr-cek { display:flex; flex-direction:row; align-items:center; gap:7px; }
-    .fm-grid .kdr-cek input { width:auto; }
-    .kdr-tabs { margin-bottom:10px; }

@@ -4,8 +4,42 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Dashboard Building Management KPDJP</title>
-  <link rel="stylesheet" href="style.css">
-  <script src="script.js" defer></script>
+  <link rel="stylesheet" href="style.css?v=3">
+  <script src="script.js?v=3" defer></script>
+  <style id="css-kendaraan">
+    #halamanKendaraan .drv-box { color:#0f172a; }
+    .kdr-panel { display:flex; flex-direction:column; gap:10px; min-width:0; }
+    .kdr-kpi { display:grid; grid-template-columns:repeat(auto-fit,minmax(165px,1fr)); gap:10px; }
+    .kdr-card { background:#fff; border:1px solid #e2e8f0; border-left:4px solid #0b2545; border-radius:10px; padding:9px 12px; box-shadow:0 1px 4px rgba(15,23,42,0.04); }
+    .kdr-card.mobil { border-left-color:#2563eb; }
+    .kdr-card.motor { border-left-color:#7c3aed; }
+    .kdr-card.alert { border-left-color:#dc2626; }
+    .kdr-card span { display:block; font-size:10px; font-weight:800; text-transform:uppercase; letter-spacing:0.35px; color:#64748b; }
+    .kdr-card b { display:block; font-size:20px; font-weight:800; color:#0b2545; }
+    .kdr-card.alert b { color:#b91c1c; }
+    .kdr-toolbar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; background:#fff; border:1px solid #e2e8f0; border-radius:10px; padding:10px 12px; color:#0f172a; }
+    .kdr-tabs, .kdr-filter { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+    .kdr-filter[data-kdrfilter] { flex:1; min-width:240px; }
+    #halamanKendaraan .kdr-tab { min-width:128px; min-height:40px; padding:10px 24px; border:1.5px solid #94a3b8; border-radius:9px; background:#fff; color:#0b2545; font-family:inherit; font-weight:800; font-size:13px; cursor:pointer; }
+    #halamanKendaraan .kdr-tab.aktif { background:linear-gradient(135deg,#0b2545,#133b6b); border-color:#0b2545; color:#fff; box-shadow:0 4px 10px rgba(11,37,69,0.28); }
+    #halamanKendaraan .kdr-filter select, #halamanKendaraan .kdr-filter input { width:auto; max-width:100%; padding:7px 10px; border:1px solid #cbd5e1; border-radius:7px; background:#fff; color:#0f172a; font-size:12.5px; }
+    #halamanKendaraan .kdr-filter input { min-width:230px; }
+    #halamanKendaraan .kdr-tambah { margin-left:auto; border:none; border-radius:8px; background:#1d4ed8; color:#fff; font-size:11.5px; font-weight:700; padding:7px 11px; cursor:pointer; }
+    .kdr-btn.catat { background:#fde68a; border-color:#f59e0b; }
+    .kdr-kosong { text-align:center; padding:18px !important; color:#64748b; }
+    .kdr-legend { display:flex; flex-wrap:wrap; gap:14px; padding:9px 12px; border-bottom:1px solid #e2e8f0; font-size:11px; font-weight:700; }
+    .kdr-legend i.kdr-m { display:inline-block; width:11px; min-height:11px; margin-right:5px; padding:0; vertical-align:-1px; }
+    .drv-tabel.kdr-tahunan { min-width:1020px; font-size:11px; }
+    .drv-tabel.kdr-tahunan th, .drv-tabel.kdr-tahunan td { padding:6px 3px; }
+    .kdr-m { display:block; min-height:22px; padding:4px 2px; border-radius:6px; text-align:center; font-size:9px; font-weight:800; white-space:nowrap; }
+    .kdr-m.done { background:#bbf7d0; color:#14532d; }
+    .kdr-m.plan { background:#bae6fd; color:#0c4a6e; }
+    .kdr-m.due { background:#fde68a; color:#78350f; }
+    .kdr-m.over { background:#fecaca; color:#7f1d1d; }
+    .kdr-m.none { background:#f8fafc; color:#cbd5e1; }
+    .fm-grid .kdr-cek { display:flex; flex-direction:row; align-items:center; gap:7px; }
+    .fm-grid .kdr-cek input { width:auto; }
+  </style>
 </head>
 <body>
   <script>if (/[?&]form=vendor-sik(&|$)/.test(location.search)) document.documentElement.classList.add("mode-vendor");</script>
@@ -891,34 +925,57 @@
             <span class="jam-pill" id="infoWaktuWIBKendaraan">WIB: --:--:-- • Mode Otomatis</span>
           </div>
           <div class="bar">
-            <input id="cariKendaraan" type="text" placeholder="Cari No. Polisi / Tipe / Direktorat..." oninput="renderTabelKendaraan()" />
-            <button class="act primary" id="btnTambahKendaraan" style="display:none;" onclick="bukaFormKendaraan(null)">+ Tambah Kendaraan</button>
             <button class="act primary" onclick="muatDataKendaraan()">Refresh</button>
             <button class="act tema" onclick="gantiModeTema()">Tema: Otomatis WIB</button>
             <button class="act tema" onclick="logoutDashboard()">Keluar</button>
           </div>
         </div>
 
-        <div class="kdr-tabs" id="kdrTabs" style="display:none;">
-          <button type="button" class="kdr-tab aktif" data-kdrtab="harian" onclick="pilihTabKendaraan('harian')">Harian</button>
-          <button type="button" class="kdr-tab" data-kdrtab="tahunan" onclick="pilihTabKendaraan('tahunan')">Tahunan</button>
-          <button type="button" class="kdr-tab" data-kdrtab="riwayat" onclick="pilihTabKendaraan('riwayat')">Riwayat</button>
+        <div class="kdr-kpi" id="kdrKpi" style="display:none;">
+          <div class="kdr-card"><span>Total Armada</span><b id="kdrKpiTotal">0</b></div>
+          <div class="kdr-card mobil"><span>Jumlah Mobil</span><b id="kdrKpiMobil">0</b></div>
+          <div class="kdr-card motor"><span>Jumlah Motor</span><b id="kdrKpiMotor">0</b></div>
+          <div class="kdr-card alert"><span>Perlu Tindakan / Request</span><b id="kdrKpiAlert">0</b></div>
+        </div>
+
+        <div class="kdr-toolbar">
+          <div class="kdr-tabs" id="kdrTabs" style="display:none;">
+            <button type="button" class="kdr-tab aktif" data-kdrtab="harian" onclick="pilihTabKendaraan('harian')">Harian</button>
+            <button type="button" class="kdr-tab" data-kdrtab="tahunan" onclick="pilihTabKendaraan('tahunan')">Tahunan</button>
+            <button type="button" class="kdr-tab" data-kdrtab="riwayat" onclick="pilihTabKendaraan('riwayat')">Riwayat</button>
+          </div>
+
+          <div class="kdr-filter" data-kdrfilter="harian">
+            <input id="cariKendaraan" type="text" placeholder="Cari No. Polisi / Tipe / Direktorat..." oninput="renderTabelKendaraan()" />
+            <span class="kdr-filter" id="kdrFilterHarian" style="display:none;">
+              <select id="kdrFilterJenis" onchange="renderTabelKendaraan()">
+                <option value="">Semua Jenis (Mobil &amp; Motor)</option><option value="Mobil">Mobil</option><option value="Motor">Motor</option>
+              </select>
+              <select id="kdrFilterDir" onchange="renderTabelKendaraan()"><option value="">Semua Direktorat / Bagian</option></select>
+              <select id="kdrFilterStatus" onchange="renderTabelKendaraan()">
+                <option value="">Semua Status</option>
+                <option value="ACTION">Perlu Tindakan (Merah &amp; Kuning)</option>
+                <option value="REQUEST">Request Pegawai</option>
+                <option value="SAFE">Aman</option>
+              </select>
+            </span>
+            <button type="button" class="kdr-tambah" id="btnTambahKendaraan" style="display:none;" onclick="bukaFormKendaraan(null)">+ Tambah Unit</button>
+          </div>
+
+          <div class="kdr-filter" data-kdrfilter="tahunan" style="display:none;">
+            <label for="kdrTahun">Tahun:</label>
+            <select id="kdrTahun" onchange="muatDataKendaraan()"></select>
+            <select id="kdrJenisTahunan" onchange="renderTahunanKendaraan()">
+              <option value="">Semua Jenis</option><option value="Mobil">Mobil</option><option value="Motor">Motor</option>
+            </select>
+          </div>
+
+          <div class="kdr-filter" data-kdrfilter="riwayat" style="display:none;">
+            <input id="kdrCariRiwayat" type="text" placeholder="Cari No. Polisi / Bengkel / Keterangan..." oninput="renderRiwayatKendaraan()" />
+          </div>
         </div>
 
         <div class="kdr-panel" id="kdrPanelHarian">
-        <div class="kdr-filter" id="kdrFilterHarian" style="display:none;">
-          <select id="kdrFilterJenis" onchange="renderTabelKendaraan()">
-            <option value="">Semua Jenis</option><option value="Mobil">Mobil</option><option value="Motor">Motor</option>
-          </select>
-          <select id="kdrFilterDir" onchange="renderTabelKendaraan()"><option value="">Semua Direktorat / Bagian</option></select>
-          <select id="kdrFilterStatus" onchange="renderTabelKendaraan()">
-            <option value="">Semua Status</option>
-            <option value="ACTION">Perlu Tindakan</option>
-            <option value="REQUEST">Request Pegawai</option>
-            <option value="SAFE">Aman</option>
-          </select>
-        </div>
-
         <div class="table-top">
           <div class="table-actions"></div>
           <span class="divisi-count-inline" id="infoKendaraan"></span>
@@ -948,13 +1005,6 @@
         </div>
 
         <div class="kdr-panel" id="kdrPanelTahunan" style="display:none;">
-          <div class="kdr-filter">
-            <label for="kdrTahun">Tahun:</label>
-            <select id="kdrTahun" onchange="muatDataKendaraan()"></select>
-            <select id="kdrJenisTahunan" onchange="renderTahunanKendaraan()">
-              <option value="">Semua Jenis</option><option value="Mobil">Mobil</option><option value="Motor">Motor</option>
-            </select>
-          </div>
           <div class="box drv-box">
             <div class="kdr-legend">
               <span><i class="kdr-m done"></i>Terlaksana</span>
@@ -980,9 +1030,6 @@
         </div>
 
         <div class="kdr-panel" id="kdrPanelRiwayat" style="display:none;">
-          <div class="kdr-filter">
-            <input id="kdrCariRiwayat" type="text" placeholder="Cari No. Polisi / Bengkel / Keterangan..." oninput="renderRiwayatKendaraan()" />
-          </div>
           <div class="box drv-box">
             <div class="drv-table-wrap">
               <table class="drv-tabel">

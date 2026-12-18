@@ -83,6 +83,7 @@
         pesanSalah.style.display = "none";
         bukaDashboardSesudahLogin();
         if (divisiRoleAktif()) muatUlangDataSesuaiRole();
+        else { terapkanCacheJumlahGudang(); muatJumlahGudang(true); }
         if (typeof mulaiAutoRefresh === "function") mulaiAutoRefresh();
       } else {
         pesanSalah.textContent = pilih ? "Kata sandi salah. Silakan coba lagi." : "Pilih akses login terlebih dahulu.";
@@ -2114,6 +2115,50 @@
       }
     }
 
+    /* Jumlah barang Engineering & Housekeeping untuk lencana menu: hanya tab master, tanpa menunggu halaman Gudang dibuka */
+    var CACHE_JML_GUDANG_KEY = "cacheJumlahGudangKpdjp_v1";
+    var sedangMuatJmlGudang = false;
+    var terakhirMuatJmlGudang = 0;
+
+    function isiLencanaGudang(bag, n) {
+      var el = document.querySelector("[data-cnt-gudang=\"" + bag + "\"]");
+      if (el) el.textContent = n;
+    }
+
+    function terapkanCacheJumlahGudang() {
+      try {
+        var c = JSON.parse(localStorage.getItem(CACHE_JML_GUDANG_KEY) || "null");
+        if (c) Object.keys(SS_GUDANG).forEach(function(b) { if (c[b] != null) isiLencanaGudang(b, c[b]); });
+      } catch (e) {}
+    }
+
+    async function muatJumlahGudang(paksa) {
+      if (sedangMuatJmlGudang || divisiRoleAktif() || localStorage.getItem(KEY_LOGIN) !== "ya") return;
+      if (!paksa && Date.now() - terakhirMuatJmlGudang < 60000) return;
+      sedangMuatJmlGudang = true;
+      try {
+        var hasil = {};
+        await Promise.all(Object.keys(SS_GUDANG).map(async function(b) {
+          try {
+            var d = await ambilTabEngCoba("master", SS_GUDANG[b]);
+            STORE_GUDANG[b].master = d;
+            hasil[b] = (d.rows || []).length;
+            isiLencanaGudang(b, hasil[b]);
+          } catch (e) {}
+        }));
+        terakhirMuatJmlGudang = Date.now();
+        if (Object.keys(hasil).length) {
+          try {
+            var lama = JSON.parse(localStorage.getItem(CACHE_JML_GUDANG_KEY) || "{}");
+            localStorage.setItem(CACHE_JML_GUDANG_KEY, JSON.stringify(Object.assign(lama, hasil)));
+          } catch (e) {}
+        }
+        if (halamanAktif === "gudang" && !sedangMuatEng && dataEng.keluar && dataEng.masuk) renderEng();
+      } finally {
+        sedangMuatJmlGudang = false;
+      }
+    }
+
     function renderTabelGudang() {
       var bag = bagianGudangAktif || (document.getElementById("filterBagianGudang") ? document.getElementById("filterBagianGudang").value : "");
       pakaiBagianEng(bag);
@@ -2771,7 +2816,26 @@
       applySikFilters();
     }
 
+    var sikSedangMuat = false;
+    var sikTerakhirSegar = 0;
+    var SIK_JEDA_BUKA_MS = 30000;      /* buka menu: segarkan jika data lebih tua dari 30 detik */
+    var SIK_INTERVAL_AKTIF_MS = 120000; /* selama halaman SIK terbuka: cek tiap 2 menit */
+
+    function segarkanSikBerkala(jedaMin) {
+      if (sikSedangMuat || document.hidden) return;
+      if (Date.now() - sikTerakhirSegar < jedaMin) return;
+      loadSikData(true, true);
+    }
+
+    setInterval(function() {
+      if (halamanAktif === "surat_izin_vendor") segarkanSikBerkala(SIK_INTERVAL_AKTIF_MS - 5000);
+    }, SIK_INTERVAL_AKTIF_MS);
+    document.addEventListener("visibilitychange", function() {
+      if (!document.hidden && halamanAktif === "surat_izin_vendor") segarkanSikBerkala(SIK_JEDA_BUKA_MS);
+    });
+
     async function loadSikData(paksaSegar, senyap) {
+      if (sikSedangMuat) return;
       var adaCache = false;
       if (!paksaSegar) {
         try {
@@ -2781,7 +2845,7 @@
             if (parsed && Array.isArray(parsed.data) && parsed.data.length) {
               adaCache = true;
               terapkanDataSik(parsed.data, parsed.nextKode || "");
-              if ((Date.now() - (parsed.ts || 0)) < DURASI_CACHE_SIK_MS) return;
+              if ((Date.now() - (parsed.ts || 0)) < DURASI_CACHE_SIK_MS) { sikTerakhirSegar = parsed.ts || 0; return; }
             }
           }
         } catch (e) {}
@@ -2792,10 +2856,12 @@
         tbody.innerHTML = '<tr><td colspan="9" style="text-align:center; padding:18px; color:var(--muted);">Memuat data SIK...</td></tr>';
       }
 
+      sikSedangMuat = true;
       try {
-        const res = await fetchDenganBatasWaktu(SIK_GAS_URL, 5000);
+        const res = await fetchDenganBatasWaktu(SIK_GAS_URL, 8000);
         const json = await res.json();
         if (json && json.status === "success") {
+          sikTerakhirSegar = Date.now();
           var list = json.data || [];
           var nk = json.nextKode || "";
           try {
@@ -2809,6 +2875,8 @@
         if (!adaCache && tbody) {
           tbody.innerHTML = '<tr><td colspan="9" style="text-align:center; padding:18px; color:#dc2626;">Koneksi data SIK lambat/gagal. Klik Refresh untuk mencoba lagi.</td></tr>';
         }
+      } finally {
+        sikSedangMuat = false;
       }
     }
 
@@ -3324,7 +3392,10 @@
       if (halamanAktif === "helpdesk") hdBuka();
       if (halamanAktif === "pelanggaran" && !semuaPelanggaran.length) muatPelanggaran(false);
       if (halamanAktif === "rekap" && !semuaRekap.length) muatRekap(false);
-      if (halamanAktif === "surat_izin_vendor" && !sikRecords.length) loadSikData(false);
+      if (halamanAktif === "surat_izin_vendor") {
+        if (!sikRecords.length) loadSikData(false);
+        else segarkanSikBerkala(SIK_JEDA_BUKA_MS);
+      }
       if (halamanAktif === "gudang") {
         renderTabelGudang();
         if (!dataEng.master) {
@@ -4498,6 +4569,7 @@
         var s = JSON.parse(localStorage.getItem(CACHE_SIK_KEY) || "null");
         if (s && Array.isArray(s.data) && s.data.length) terapkanDataSik(s.data, s.nextKode || "");
       } catch (e) {}
+      try { terapkanCacheJumlahGudang(); } catch (e) {}
     }
 
     async function refreshSemuaDataSenyap() {
@@ -4508,7 +4580,8 @@
           muat(true, true),
           muatRekap(true, true),
           muatPelanggaran(true, true),
-          loadSikData(true, true)
+          loadSikData(true, true),
+          muatJumlahGudang(true)
         ]);
         terakhirRefreshOtomatis = Date.now();
       } finally {
@@ -4540,6 +4613,7 @@
       tampilkanCacheLangsung();
       refreshSemuaDataSenyap();
       mulaiAutoRefresh();
+      if (localStorage.getItem(KEY_LOGIN) === "ya") muatJumlahGudang(true);
     }
 
     var URL_TULIS = "https://script.google.com/macros/s/AKfycbwPU3rIYPomSGXLFASAlBlSdj3ns-HIJ-Q86nTt8V_7lADXoucCBuOhl6qwIcUgbxBM/exec";
